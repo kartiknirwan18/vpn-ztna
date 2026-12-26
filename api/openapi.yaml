@@ -1,0 +1,205 @@
+openapi: 3.1.0
+info:
+  title: VPN + ZTNA Control Plane Admin & Response API
+  version: 1.0.0
+paths:
+  /v1/users:
+    get:
+      summary: List users (cursor paginated)
+      responses:
+        "200":
+          description: User page
+  /v1/groups:
+    get:
+      summary: List groups
+      responses:
+        "200":
+          description: Group list
+    post:
+      summary: Create group (built-in auth mode)
+      responses:
+        "201":
+          description: Created
+  /v1/devices:
+    get:
+      summary: List devices
+      responses:
+        "200":
+          description: Device page
+  /v1/devices/{id}/approve:
+    post:
+      summary: Approve device or role
+      responses:
+        "200":
+          description: Approved
+  /v1/devices/{id}/revoke:
+    post:
+      summary: Revoke device
+      responses:
+        "200":
+          description: Revoked
+  /v1/enrolment-tokens:
+    get:
+      summary: List enrolment tokens
+      responses:
+        "200":
+          description: Token page
+    post:
+      summary: Create enrolment token (secret shown once)
+      responses:
+        "201":
+          description: Created
+  /v1/sites:
+    get:
+      summary: List sites
+      responses:
+        "200":
+          description: Sites
+    post:
+      summary: Create site
+      responses:
+        "201":
+          description: Created
+  /v1/gateways:
+    get:
+      summary: List gateways
+      responses:
+        "200":
+          description: Gateways
+    post:
+      summary: Register gateway and return one-time enrolment token
+      responses:
+        "201":
+          description: Created
+  /v1/resources:
+    get:
+      summary: List resources
+      responses:
+        "200":
+          description: Resources
+    post:
+      summary: Create resource
+      responses:
+        "201":
+          description: Created
+  /v1/posture-rules:
+    get:
+      summary: List posture rules
+      responses:
+        "200":
+          description: Posture rules
+    post:
+      summary: Create posture rule
+      responses:
+        "201":
+          description: Created
+  /v1/policies:
+    get:
+      summary: List policies
+      responses:
+        "200":
+          description: Policies
+    post:
+      summary: Create policy (runs policy tests before saving)
+      responses:
+        "201":
+          description: Created
+  /v1/policies/{id}/simulate:
+    post:
+      summary: Simulate policy impact (who gains and loses access)
+      responses:
+        "200":
+          description: Simulation diff
+  /v1/risk/devices/{id}:
+    put:
+      summary: Set external risk score (0-100) for a device
+      responses:
+        "200":
+          description: Updated
+  /v1/risk/users/{id}:
+    put:
+      summary: Set external risk score (0-100) for a user
+      responses:
+        "200":
+          description: Updated
+  /v1/response/isolate:
+    post:
+      summary: Isolate a device from all peers except remediation destinations
+      responses:
+        "200":
+          description: Isolated
+  /v1/response/release:
+    post:
+      summary: Release a device from isolation
+      responses:
+        "200":
+          description: Released
+  /v1/response/revoke-session:
+    post:
+      summary: Revoke active user sessions and require MFA re-authentication
+      responses:
+        "200":
+          description: Revoked
+  /v1/activity:
+    get:
+      summary: Query activity feed
+      responses:
+        "200":
+          description: Activity events
+  /v1/audit:
+    get:
+      summary: Query hash-chained audit log
+      responses:
+        "200":
+          description: Audit entries
+  /v1/settings/idp:
+    get:
+      summary: Get identity provider settings
+      responses:
+        "200":
+          description: IdP settings
+    put:
+      summary: Update identity provider settings
+      responses:
+        "200":
+          description: Updated
+  /v1/settings/export:
+    get:
+      summary: Get telemetry export settings
+      responses:
+        "200":
+          description: Export settings
+    put:
+      summary: Update telemetry export settings
+      responses:
+        "200":
+          description: Updated
+  /v1/settings/auth:
+    get:
+      summary: Get tenant sign-in mode (external or built-in)
+      responses:
+        "200":
+          description: Auth mode settings
+    put:
+      summary: Update tenant sign-in mode
+      responses:
+        "200":
+          description: Updated
+  /v1/invites:
+    post:
+      summary: Invite user (built-in auth mode, 72h single-use link)
+      responses:
+        "201":
+          description: Invited
+  /v1/invites/{id}:
+    delete:
+      summary: Revoke pending user invitation
+      responses:
+        "204":
+          description: Deleted
+  /v1/users/{id}/mfa/reset:
+    post:
+      summary: Administrator MFA factor reset (audited, revokes sessions)
+      responses:
+        "200":
+          description: Reset

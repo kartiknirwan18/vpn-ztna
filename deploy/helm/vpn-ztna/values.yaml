@@ -1,0 +1,37 @@
+deploymentModel: saas # saas | private-cloud | on-prem | air-gapped
+
+namespaces:
+  system: access-system
+  edge: access-edge
+  data: access-data
+
+image:
+  registry: ghcr.io/vpn-ztna
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+controlplane:
+  replicas: 3
+  minAvailable: 2
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+
+relay:
+  replicas: 2
+  portHttp: 443
+  portStun: 3478
+
+proxy:
+  replicas: 2
+  port: 443
+
+postgres:
+  secretName: ztna-postgres-credentials
+
+nats:
+  url: nats://nats.access-data.svc.cluster.local:4222

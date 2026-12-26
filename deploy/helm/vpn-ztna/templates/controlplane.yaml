@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: controlplane
+  namespace: {{ .Values.namespaces.system }}
+spec:
+  replicas: {{ .Values.controlplane.replicas }}
+  selector:
+    matchLabels:
+      app: controlplane
+  template:
+    metadata:
+      labels:
+        app: controlplane
+    spec:
+      terminationGracePeriodSeconds: 60
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: controlplane
+                topologyKey: topology.kubernetes.io/zone
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: controlplane
+          image: "{{ .Values.image.registry }}/controlplane:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["serve", "--listen", ":8443", "--http", ":8080"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.secretName }}
+                  key: url
+            - name: NATS_URL
+              value: {{ .Values.nats.url | quote }}
+          ports:
+            - name: grpc
+              containerPort: 8443
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.controlplane.resources | nindent 12 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: controlplane-pdb
+  namespace: {{ .Values.namespaces.system }}
+spec:
+  minAvailable: {{ .Values.controlplane.minAvailable }}
+  selector:
+    matchLabels:
+      app: controlplane
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: controlplane
+  namespace: {{ .Values.namespaces.system }}
+spec:
+  selector:
+    app: controlplane
+  ports:
+    - name: grpc
+      port: 443
+      targetPort: 8443
+    - name: http
+      port: 8080
+      targetPort: 8080

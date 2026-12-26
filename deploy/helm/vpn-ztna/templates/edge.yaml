@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relay
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  replicas: {{ .Values.relay.replicas }}
+  selector:
+    matchLabels:
+      app: relay
+  template:
+    metadata:
+      labels:
+        app: relay
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+      containers:
+        - name: relay
+          image: "{{ .Values.image.registry }}/relay:{{ .Values.image.tag }}"
+          args: ["serve", "--http", ":8444", "--stun", ":3478"]
+          ports:
+            - name: ws
+              containerPort: 8444
+            - name: stun
+              containerPort: 3478
+              protocol: UDP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxy
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  replicas: {{ .Values.proxy.replicas }}
+  selector:
+    matchLabels:
+      app: proxy
+  template:
+    metadata:
+      labels:
+        app: proxy
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+      containers:
+        - name: proxy
+          image: "{{ .Values.image.registry }}/proxy:{{ .Values.image.tag }}"
+          args: ["serve", "--listen", ":8445"]
+          ports:
+            - name: https
+              containerPort: 8445
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="VPN + ZTNA Agent" Manufacturer="VPN+ZTNA" Version="0.1.0.0"
+           UpgradeCode="7B2C1B8D-42E1-4F7E-9A55-1234567890AB" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of VPN + ZTNA Agent is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="VPN-ZTNA">
+        <Component Id="ServiceBin" Guid="E1A2B3C4-1111-2222-3333-444455556666">
+          <File Id="ZtnaServiceExe" Source="publish/ZtnaService.exe" KeyPath="yes" />
+          <ServiceInstall Id="ZtnaWinService" Name="VpnZtnaAgent" DisplayName="VPN + ZTNA Agent"
+                          Type="ownProcess" Start="auto" Account="LocalSystem" ErrorControl="normal" />
+          <ServiceControl Id="StartZtnaService" Name="VpnZtnaAgent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+  </Package>
+</Wix>

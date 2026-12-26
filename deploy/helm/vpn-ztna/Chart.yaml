@@ -1,0 +1,6 @@
+apiVersion: v2
+name: vpn-ztna
+description: Helm chart for VPN + ZTNA Control Plane, Relay, Proxy, and Console
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

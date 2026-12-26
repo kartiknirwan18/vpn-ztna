@@ -1,0 +1,33 @@
+version: "2"
+linters:
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - gosec
+    - forbidigo
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: '^math/rand\..*$'
+          msg: "Use crypto/rand instead of math/rand outside tests"
+    errorlint:
+      errorf: true
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - forbidigo
+          - gosec
+      - path: gen/
+        linters:
+          - errcheck
+          - govet
+          - staticcheck
+          - unused
+          - gosec

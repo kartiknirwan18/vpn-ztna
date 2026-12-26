@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ztna_admin
+          POSTGRES_PASSWORD: ztna_dev_password
+          POSTGRES_DB: ztna
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - uses: bufbuild/buf-setup-action@v1
+      - name: Install tools
+        run: |
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.28.0
+          go install honnef.co/go/tools/cmd/staticcheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+      - uses: golangci/golangci-lint-action@v7
+        with:
+          version: latest
+      - name: Format check
+        run: test -z "$(gofmt -l .)"
+      - name: Go vet and staticcheck and govulncheck
+        run: |
+          go vet ./...
+          staticcheck ./...
+          govulncheck ./...
+      - name: Buf lint and breaking check
+        run: |
+          buf lint
+          if git rev-parse --verify origin/main >/dev/null 2>&1; then
+            buf breaking --against '.git#branch=origin/main'
+          fi
+      - name: License gate
+        run: go run scripts/check_licenses.go
+      - name: Unit tests with race detector
+        run: go test -race ./...
+      - name: Store tenant isolation tests (PostgreSQL)
+        env:
+          TEST_DATABASE_URL: postgres://ztna_admin:ztna_dev_password@localhost:5432/ztna?sslmode=disable
+        run: go test -race -tags=integration ./internal/store/...

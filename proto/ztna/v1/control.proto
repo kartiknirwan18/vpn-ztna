@@ -1,0 +1,245 @@
+syntax = "proto3";
+
+package ztna.v1;
+
+option go_package = "github.com/vpn-ztna/vpn-ztna/gen/go/ztna/v1;ztnav1";
+
+// EnrolService handles initial device and gateway enrolment.
+service EnrolService {
+  rpc Enrol(EnrolRequest) returns (EnrolResponse);
+}
+
+// CoordinatorService manages live node streams, network maps, key rotation, and NAT candidate exchange.
+service CoordinatorService {
+  rpc Sync(stream SyncRequest) returns (stream SyncResponse);
+  rpc RotateKey(RotateKeyRequest) returns (RotateKeyResponse);
+}
+
+// TelemetryService ingests batched OCSF session and network flow events from agents, gateways, and proxies.
+service TelemetryService {
+  rpc ReportEvents(stream ReportEventsRequest) returns (ReportEventsResponse);
+}
+
+// PolicyService provides per-request authorization for the access proxy.
+service PolicyService {
+  rpc Authorize(AuthorizeRequest) returns (AuthorizeResponse);
+}
+
+message EnrolRequest {
+  bytes identity_pubkey = 1;
+  bytes wg_pubkey = 2;
+  oneof auth {
+    string enrolment_token = 3;
+    string oidc_code = 4;
+  }
+  string hostname = 5;
+  string os = 6;
+  string agent_version = 7;
+  bytes signature = 8;
+  string oidc_code_verifier = 9;
+  string oidc_redirect_uri = 10;
+  string tenant_id = 11;
+}
+
+message EnrolResponse {
+  string node_id = 1;
+  string tenant_id = 2;
+  string name = 3;
+  string overlay_ipv4 = 4;
+  string overlay_ipv6 = 5;
+  bytes device_certificate_pem = 6;
+  bytes ca_certificate_pem = 7;
+  string dns_domain = 8;
+  string overlay_cidr_v4 = 9;
+  string overlay_cidr_v6 = 10;
+  bytes map_verify_pubkey = 11;
+}
+
+message RotateKeyRequest {
+  string node_id = 1;
+  bytes new_wg_pubkey = 2;
+  bytes signature = 3;
+}
+
+message RotateKeyResponse {
+  bool accepted = 1;
+  uint64 new_map_version = 2;
+}
+
+message SyncRequest {
+  oneof message {
+    ClientHello hello = 1;
+    Heartbeat heartbeat = 2;
+    PostureReport posture = 3;
+    ExchangeEndpoints endpoints = 4;
+    MapAck ack = 5;
+  }
+}
+
+message SyncResponse {
+  oneof message {
+    ServerHello hello = 1;
+    NetworkMap full_map = 2;
+    NetworkMapDiff diff = 3;
+    ExchangeEndpoints endpoints = 4;
+    RevocationNotice revocation = 5;
+  }
+}
+
+message ClientHello {
+  repeated string capabilities = 1;
+  uint64 last_applied_version = 2;
+  string agent_version = 3;
+}
+
+message ServerHello {
+  repeated string capabilities = 1;
+  int64 heartbeat_interval_seconds = 2;
+}
+
+message Heartbeat {
+  repeated string endpoints = 1;
+  int64 sent_at_unix = 2;
+}
+
+message PostureReport {
+  map<string, string> facts = 1;
+  int64 collected_at_unix = 2;
+}
+
+message ExchangeEndpoints {
+  string peer_node_id = 1;
+  repeated string candidates = 2;
+}
+
+message MapAck {
+  uint64 version = 1;
+}
+
+message RevocationNotice {
+  string reason = 1;
+}
+
+message NetworkMap {
+  uint64 version = 1;
+  bytes signature = 2;
+  SelfNode self = 3;
+  repeated Peer peers = 4;
+  repeated PacketFilterRule packet_filter = 5;
+  DnsConfig dns = 6;
+  ExitNode exit_node = 7;
+  SessionInfo session = 8;
+  bytes tenant_signature = 9;
+}
+
+message NetworkMapDiff {
+  uint64 base_version = 1;
+  uint64 new_version = 2;
+  bytes signature = 3;
+  SelfNode self = 4;
+  repeated Peer upserted_peers = 5;
+  repeated string removed_peer_ids = 6;
+  bool replace_packet_filter = 7;
+  repeated PacketFilterRule packet_filter = 8;
+  DnsConfig dns = 9;
+  ExitNode exit_node = 10;
+  SessionInfo session = 11;
+  bool revoked = 12;
+  bytes tenant_signature = 13;
+}
+
+message SelfNode {
+  string node_id = 1;
+  string name = 2;
+  string overlay_ip = 3;
+  repeated string tags = 4;
+  repeated string roles = 5;
+  string overlay_ipv6 = 6;
+}
+
+message Peer {
+  string node_id = 1;
+  string name = 2;
+  bytes wg_pubkey = 3;
+  repeated string endpoints = 4;
+  string relay_region = 5;
+  repeated string allowed_ips = 6;
+  repeated string roles = 7;
+  uint32 keepalive_seconds = 8;
+  string overlay_ip = 9;
+  string overlay_ipv6 = 10;
+}
+
+message PacketFilterRule {
+  repeated string src_ips = 1;
+  repeated string dst_ips = 2;
+  repeated uint32 dst_ports = 3;
+  string protocol = 4;
+}
+
+message DnsConfig {
+  string tenant_domain = 1;
+  repeated DnsRecord records = 2;
+  repeated DnsRoute routes = 3;
+}
+
+message DnsRecord {
+  string name = 1;
+  string ip = 2;
+  string ipv6 = 3;
+}
+
+message DnsRoute {
+  string suffix = 1;
+  string resolver_ip = 2;
+}
+
+message ExitNode {
+  string node_id = 1;
+}
+
+message SessionInfo {
+  int64 expires_at_unix = 1;
+  bool reauth_required = 2;
+  string mfa_method = 3;
+}
+
+message ReportEventsRequest {
+  repeated FlowEvent events = 1;
+}
+
+message FlowEvent {
+  string event_id = 1;
+  string event_type = 2;
+  string source_node_id = 3;
+  string destination_node_id = 4;
+  string destination_address = 5;
+  uint32 destination_port = 6;
+  string protocol = 7;
+  uint64 bytes_sent = 8;
+  uint64 bytes_received = 9;
+  string verdict = 10;
+  int64 started_at_unix = 11;
+  int64 ended_at_unix = 12;
+  string sni = 13;
+}
+
+message ReportEventsResponse {
+  uint64 accepted_count = 1;
+}
+
+message AuthorizeRequest {
+  string tenant_id = 1;
+  string user_id = 2;
+  string device_id = 3;
+  string resource_id = 4;
+  string action = 5;
+  string mfa_method = 6;
+  int64 mfa_at_unix = 7;
+}
+
+message AuthorizeResponse {
+  string verdict = 1; // "allow", "step-up", "deny"
+  string reason = 2;
+  int64 ttl_seconds = 3;
+}

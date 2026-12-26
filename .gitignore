@@ -1,0 +1,47 @@
+﻿# Environment files and secrets
+.env
+.env.*
+!.env.example
+secrets/
+
+# Private keys and credentials
+*.key
+*.p12
+*.pfx
+
+# Device state
+agent-state.json
+gateway-state.json
+
+# Node.js
+node_modules/
+dist/
+web/console/dist/
+
+# Go build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+bin/
+
+# Logs
+*.log
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# .NET build files
+**/obj/
+**/bin/
+*.pdb
+*.cache
+*.FileListAbsolute.txt
+
+# TypeScript build files
+*.tsbuildinfo
